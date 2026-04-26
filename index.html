@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Wingman" />
+  <meta name="theme-color" content="#080810" />
+  <title>Wingman 🎯</title>
+
+  <!-- PWA Manifest inline -->
+  <script>
+    const manifest = {
+      name: "Wingman - Conversation Coach",
+      short_name: "Wingman",
+      description: "Your AI-powered conversation and relationship coach",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#080810",
+      theme_color: "#080810",
+      icons: [
+        { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23f97316'/><text y='.9em' font-size='72' x='14'>🎯</text></svg>", sizes: "192x192", type: "image/svg+xml" },
+        { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23f97316'/><text y='.9em' font-size='72' x='14'>🎯</text></svg>", sizes: "512x512", type: "image/svg+xml" }
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+    const manifestURL = URL.createObjectURL(blob);
+    document.write(`<link rel="manifest" href="${manifestURL}">`);
+  </script>
+
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23f97316'/><text y='.9em' font-size='72' x='14'>🎯</text></svg>" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --orange: #f97316;
+      --pink: #ec4899;
+      --bg: #080810;
+      --surf: rgba(255,255,255,0.04);
+      --border: rgba(255,255,255,0.09);
+      --text: #fff;
+      --muted: rgba(255,255,255,0.4);
+    }
+
+    html, body {
+      height: 100%; width: 100%;
+      background: var(--bg);
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior: none;
+    }
+
+    #app {
+      display: flex; flex-direction: column;
+      height: 100vh; height: 100dvh;
+      max-width: 720px;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Gradient bg */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: radial-gradient(ellipse 80% 50% at 50% -10%, #1f0a0f 0%, #080810 60%);
+      z-index: -1;
+    }
+
+    /* ── SCREENS ── */
+    .screen { display: none; flex-direction: column; height: 100%; }
+    .screen.active { display: flex; }
+
+    /* ── HOME ── */
+    #home {
+      align-items: center; justify-content: center;
+      padding: 28px 22px 40px;
+      gap: 28px;
+      overflow-y: auto;
+    }
+
+    .logo-wrap {
+      width: 82px; height: 82px; border-radius: 28px;
+      background: linear-gradient(135deg, var(--orange), var(--pink));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px;
+      box-shadow: 0 0 60px rgba(249,115,22,0.4), 0 0 120px rgba(236,72,153,0.15);
+      animation: float 3s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    .home-title {
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-weight: 800;
+      font-size: clamp(32px, 9vw, 50px);
+      line-height: 1.05;
+      letter-spacing: -1.5px;
+      text-align: center;
+    }
+
+    .home-title span {
+      background: linear-gradient(135deg, var(--orange), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .home-sub {
+      font-size: 15px; color: var(--muted); text-align: center;
+      line-height: 1.6; max-width: 340px;
+    }
+
+    .feature-row {
+      display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;
+    }
+
+    .feature-pill {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: rgba(255,255,255,0.3);
+    }
+
+    /* ── VIBES ── */
+    .vibes-wrap {
+      display: flex; flex-wrap: wrap; gap: 9px; justify-content: center;
+      width: 100%;
+    }
+
+    .vibe-chip {
+      display: flex; align-items: center; gap: 7px;
+      padding: 9px 15px; border-radius: 50px;
+      border: 1px solid var(--border);
+      background: var(--surf);
+      color: rgba(255,255,255,0.7);
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 13px; cursor: pointer;
+      transition: all 0.2s; white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .vibe-chip:active { transform: scale(0.95); }
+    .vibe-chip.selected { color: #fff; }
+
+    /* ── INPUT ── */
+    .input-box {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 13px 16px;
+      display: flex; align-items: flex-end; gap: 10px;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .input-box:focus-within {
+      border-color: rgba(249,115,22,0.5);
+      box-shadow: 0 0 0 3px rgba(249,115,22,0.08), 0 0 28px rgba(249,115,22,0.1);
+    }
+
+    textarea {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: #fff; font-family: 'Instrument Sans', sans-serif;
+      font-size: 15px; resize: none; line-height: 1.5;
+      max-height: 150px; min-height: 24px;
+    }
+
+    textarea::placeholder { color: rgba(255,255,255,0.22); }
+
+    .send-btn {
+      width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--orange), var(--pink));
+      border: none; cursor: pointer; font-size: 20px;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      box-shadow: 0 4px 20px rgba(249,115,22,0.3);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .send-btn:active:not(:disabled) { transform: scale(0.93); }
+    .send-btn:disabled { opacity: 0.25; cursor: default; box-shadow: none; }
+
+    .input-hint { text-align: center; font-size: 11px; color: rgba(255,255,255,0.18); margin-top: 8px; }
+
+    /* ── CHAT SCREEN ── */
+    #chat { overflow: hidden; }
+
+    .chat-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 18px 0; flex-shrink: 0;
+    }
+
+    .chat-logo { display: flex; align-items: center; gap: 11px; }
+
+    .chat-logo-icon {
+      width: 40px; height: 40px; border-radius: 13px;
+      background: linear-gradient(135deg, var(--orange), var(--pink));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; box-shadow: 0 0 18px rgba(249,115,22,0.35);
+    }
+
+    .chat-logo-text { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: -0.3px; }
+    .chat-logo-sub { font-size: 10px; color: rgba(255,255,255,0.3); text-transform: uppercase; letter-spacing: 0.8px; margin-top: 1px; }
+
+    .reset-btn {
+      padding: 8px 15px; border-radius: 20px;
+      border: 1px solid var(--border); background: var(--surf);
+      color: rgba(255,255,255,0.4); font-size: 12px; cursor: pointer;
+      font-family: 'Instrument Sans', sans-serif;
+      transition: all 0.2s; -webkit-tap-highlight-color: transparent;
+    }
+
+    .reset-btn:active { opacity: 0.6; }
+
+    .divider { height: 1px; background: var(--border); margin: 14px 0 0; flex-shrink: 0; }
+
+    /* Vibes strip in chat */
+    .vibes-strip {
+      display: flex; gap: 8px; overflow-x: auto; padding: 10px 18px 4px;
+      flex-shrink: 0; scrollbar-width: none;
+    }
+    .vibes-strip::-webkit-scrollbar { display: none; }
+
+    /* Messages */
+    #messages {
+      flex: 1; overflow-y: auto; padding: 14px 18px 8px;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #messages::-webkit-scrollbar { width: 2px; }
+    #messages::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+
+    .msg-row { display: flex; margin-bottom: 20px; animation: fadeUp 0.35s both; }
+    .msg-row.user { justify-content: flex-end; }
+    .msg-row.assistant { justify-content: flex-start; align-items: flex-start; }
+
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--orange), var(--pink));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; flex-shrink: 0;
+      margin-right: 10px; margin-top: 2px;
+      box-shadow: 0 0 14px rgba(249,115,22,0.35);
+    }
+
+    .bubble-user {
+      max-width: 75%;
+      padding: 12px 15px; border-radius: 20px 20px 5px 20px;
+      background: linear-gradient(135deg, var(--orange), var(--pink));
+      font-size: 14.5px; line-height: 1.6;
+      white-space: pre-wrap; word-break: break-word;
+      box-shadow: 0 5px 20px rgba(249,115,22,0.2);
+    }
+
+    .ai-response { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+    /* Section cards */
+    .sec-card {
+      padding: 14px 15px; border-radius: 14px;
+      font-size: 14px; line-height: 1.6;
+    }
+
+    .sec-label {
+      font-size: 10px; text-transform: uppercase;
+      letter-spacing: 1.2px; font-weight: 600; margin-bottom: 8px;
+    }
+
+    .sec-vibe { background: rgba(249,115,22,0.08); border: 1px solid rgba(249,115,22,0.2); }
+    .sec-vibe .sec-label { color: var(--orange); }
+
+    .sec-tips { background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.2); }
+    .sec-tips .sec-label { color: #6366f1; }
+
+    .sec-avoid { background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.18); }
+    .sec-avoid .sec-label { color: #ef4444; }
+
+    .sec-next { background: rgba(236,72,153,0.08); border: 1px solid rgba(236,72,153,0.2); }
+    .sec-next .sec-label { color: var(--pink); }
+
+    .sec-read {
+      text-align: center; padding: 15px;
+      background: linear-gradient(135deg, rgba(249,115,22,0.1), rgba(236,72,153,0.1));
+      border: 1px solid rgba(255,255,255,0.07); border-radius: 14px;
+    }
+
+    .sec-read .sec-label { color: rgba(255,255,255,0.3); }
+    .sec-read .read-quote { font-size: 15px; font-style: italic; line-height: 1.5; }
+
+    /* Score bar */
+    .score-wrap { margin-bottom: 4px; }
+    .score-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .score-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .score-val { font-size: 13px; font-weight: 600; }
+    .score-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .score-fill { height: 100%; border-radius: 3px; transition: width 1s cubic-bezier(.22,.68,0,1.2); }
+
+    /* Move cards */
+    .moves-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; font-weight: 600; margin-bottom: 10px; }
+
+    .move-card {
+      padding: 12px 14px; border-radius: 13px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      cursor: pointer; margin-bottom: 8px;
+      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      position: relative;
+    }
+
+    .move-card:active { transform: scale(0.98); }
+
+    .move-tone { font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 600; margin-bottom: 5px; }
+    .move-text { font-size: 14px; line-height: 1.55; color: rgba(255,255,255,0.88); }
+    .copy-tag {
+      position: absolute; top: 10px; right: 12px;
+      font-size: 11px; color: rgba(255,255,255,0.2);
+      transition: color 0.2s;
+    }
+
+    .move-card.copied .copy-tag { color: #22c55e; }
+
+    /* Typing indicator */
+    .typing-row { display: flex; align-items: flex-start; margin-bottom: 20px; }
+    .typing-dots {
+      display: flex; align-items: center; gap: 5px;
+      padding: 13px 17px; border-radius: 16px;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--orange);
+      animation: bounce 1.1s infinite;
+    }
+
+    .dot:nth-child(2) { animation-delay: 0.18s; }
+    .dot:nth-child(3) { animation-delay: 0.36s; }
+    .typing-hint { font-size: 12px; color: rgba(255,255,255,0.25); margin-left: 8px; }
+
+    /* Input footer */
+    .chat-input-area { padding: 8px 18px 28px; flex-shrink: 0; }
+    .active-vibe-label { font-size: 12px; margin-bottom: 8px; padding-left: 4px; display: flex; align-items: center; gap: 6px; }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-5px); }
+    }
+
+    @keyframes gradShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    /* Safe area for notch/home bar */
+    .safe-bottom { padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+
+    /* Install banner */
+    #install-banner {
+      display: none;
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(135deg, rgba(249,115,22,0.95), rgba(236,72,153,0.95));
+      backdrop-filter: blur(10px);
+      padding: 14px 20px max(14px, env(safe-area-inset-bottom));
+      z-index: 999; align-items: center; justify-content: space-between; gap: 12px;
+    }
+
+    #install-banner.show { display: flex; }
+    .install-text { font-size: 13px; font-weight: 500; }
+    .install-text small { display: block; font-size: 11px; opacity: 0.8; margin-top: 2px; }
+    .install-btn-yes {
+      padding: 9px 18px; border-radius: 20px;
+      background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
+      color: #fff; font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; font-family: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .install-btn-no {
+      background: none; border: none; color: rgba(255,255,255,0.6);
+      font-size: 18px; cursor: pointer; padding: 4px;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME SCREEN -->
+  <div id="home" class="screen active">
+    <div class="logo-wrap">🎯</div>
+    <div>
+      <h1 class="home-title">Your Wingman.<br><span>Always on.</span></h1>
+    </div>
+    <p class="home-sub">Paste their message. Get 8 real replies instantly. Never overthink a text again.</p>
+
+    <div class="vibes-wrap" id="home-vibes"></div>
+
+    <div style="width:100%">
+      <div id="home-vibe-label" style="display:none; margin-bottom:10px; padding-left:4px; font-size:12px; display:flex; align-items:center; gap:6px;"></div>
+      <div class="input-box">
+        <textarea id="home-input" rows="3" placeholder="Paste their message or describe the situation..."></textarea>
+        <button class="send-btn" id="home-send" disabled>↑</button>
+      </div>
+      <p class="input-hint">Pick a vibe above or just type — I'll figure it out</p>
+    </div>
+
+    <div class="feature-row">
+      <div class="feature-pill"><span>🎯</span> 8 reply options</div>
+      <div class="feature-pill"><span>📊</span> Situation score</div>
+      <div class="feature-pill"><span>🧠</span> Deep vibe read</div>
+      <div class="feature-pill"><span>⚡</span> Next level moves</div>
+    </div>
+  </div>
+
+  <!-- CHAT SCREEN -->
+  <div id="chat" class="screen">
+    <div class="chat-header">
+      <div class="chat-logo">
+        <div class="chat-logo-icon">🎯</div>
+        <div>
+          <div class="chat-logo-text">Wingman</div>
+          <div class="chat-logo-sub">conversation coach</div>
+        </div>
+      </div>
+      <button class="reset-btn" id="reset-btn">← New</button>
+    </div>
+    <div class="divider"></div>
+
+    <div class="vibes-strip" id="chat-vibes"></div>
+
+    <div id="messages"></div>
+
+    <div class="chat-input-area safe-bottom">
+      <div id="chat-vibe-label" style="display:none; margin-bottom:8px; padding-left:4px; font-size:12px;"></div>
+      <div class="input-box">
+        <textarea id="chat-input" rows="1" placeholder="New message or follow-up..."></textarea>
+        <button class="send-btn" id="chat-send" disabled>↑</button>
+      </div>
+      <p class="input-hint">Tap any reply card to copy it instantly</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- Install Banner -->
+<div id="install-banner">
+  <div class="install-text">
+    Install Wingman 🎯
+    <small>Add to home screen for app experience</small>
+  </div>
+  <button class="install-btn-yes" id="install-yes">Install</button>
+  <button class="install-btn-no" id="install-no">✕</button>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `You are WINGMAN — a brutally honest, emotionally intelligent conversation coach and relationship strategist. You are the sharpest friend someone has — you understand attraction, psychology, timing, and how real conversations work.
+
+YOUR MISSION: Never let a conversation go dry. Give the user a full tactical playbook for every situation.
+
+WHEN GIVEN A MESSAGE OR SITUATION, always respond with this EXACT structured format using these exact section headers:
+
+VIBE CHECK
+[2-3 sentences analyzing the emotional subtext, their interest level, and what's actually going on beneath the surface. Be perceptive and specific.]
+
+SITUATION SCORE: [X/10] — [one punchy line explaining the score]
+
+YOUR MOVES
+[Give exactly 8 reply suggestions, each on its own line, numbered. Vary the energy dramatically:]
+1. [Playful / teasing]
+2. [Warm / genuine]
+3. [Bold / direct]
+4. [Mysterious / pull back]
+5. [Funny / unexpected]
+6. [Deep / emotionally intelligent]
+7. [Flirty but subtle]
+8. [Confident redirect — changes topic with energy]
+
+WINGMAN TIPS
+[3-4 short tactical tips about timing, tone, or body language if relevant. Street-smart advice, not therapy. Use plain dashes.]
+
+WHAT NOT TO DO
+[2-3 things to avoid in this specific situation. Be direct. Use plain dashes.]
+
+NEXT LEVEL
+[One bold move they could make beyond texting — suggesting a call, a date idea, a callback to something shared — something that escalates naturally.]
+
+THE READ
+[One final sentence that captures the whole situation's energy. Make it memorable.]
+
+RULES:
+- Plain text only. No markdown bold/italics/asterisks.
+- Keep each reply suggestion SHORT — 1-3 sentences max, like real texts
+- Be real, not robotic. Sound like a sharp friend
+- Never suggest anything desperate, needy, or manipulative
+- Adapt your tone to whether this is early dating, established talking stage, or long-term relationship`;
+
+const VIBES = [
+  { emoji: "💬", label: "They texted me", color: "#f97316" },
+  { emoji: "🔥", label: "Make a move", color: "#ec4899" },
+  { emoji: "📉", label: "Convo died", color: "#6366f1" },
+  { emoji: "😬", label: "Awkward moment", color: "#14b8a6" },
+  { emoji: "🎯", label: "First text", color: "#f59e0b" },
+  { emoji: "💔", label: "After a fight", color: "#ef4444" },
+  { emoji: "👻", label: "They ghosted", color: "#8b5cf6" },
+  { emoji: "💑", label: "Relationship", color: "#22c55e" },
+];
+
+const TONES = ["Playful", "Warm", "Bold", "Mysterious", "Funny", "Deep", "Flirty", "Redirect"];
+const TONE_COLORS = ["#f97316","#ec4899","#6366f1","#8b5cf6","#f59e0b","#14b8a6","#e879f9","#22c55e"];
+
+let state = {
+  screen: "home",
+  messages: [],
+  activeVibe: null,
+  loading: false,
+};
+
+// ── DOM refs ──
+const homeScreen = document.getElementById("home");
+const chatScreen = document.getElementById("chat");
+const homeVibes = document.getElementById("home-vibes");
+const chatVibes = document.getElementById("chat-vibes");
+const homeInput = document.getElementById("home-input");
+const chatInput = document.getElementById("chat-input");
+const homeSend = document.getElementById("home-send");
+const chatSend = document.getElementById("chat-send");
+const messagesEl = document.getElementById("messages");
+const resetBtn = document.getElementById("reset-btn");
+const homeVibeLabel = document.getElementById("home-vibe-label");
+const chatVibeLabel = document.getElementById("chat-vibe-label");
+
+// ── Build vibe chips ──
+function buildVibes(container, onSelect) {
+  container.innerHTML = "";
+  VIBES.forEach(v => {
+    const btn = document.createElement("button");
+    btn.className = "vibe-chip";
+    btn.innerHTML = `<span>${v.emoji}</span>${v.label}`;
+    btn.onclick = () => onSelect(v);
+    btn.dataset.label = v.label;
+    container.appendChild(btn);
+  });
+}
+
+buildVibes(homeVibes, selectHomeVibe);
+buildVibes(chatVibes, selectChatVibe);
+
+function selectHomeVibe(v) {
+  state.activeVibe = state.activeVibe?.label === v.label ? null : v;
+  updateHomeVibes();
+  homeInput.focus();
+}
+
+function selectChatVibe(v) {
+  state.activeVibe = state.activeVibe?.label === v.label ? null : v;
+  updateChatVibes();
+  chatInput.focus();
+}
+
+function updateHomeVibes() {
+  const v = state.activeVibe;
+  homeVibes.querySelectorAll(".vibe-chip").forEach(btn => {
+    const active = v && btn.dataset.label === v.label;
+    btn.classList.toggle("selected", active);
+    btn.style.background = active ? `${v.color}20` : "";
+    btn.style.borderColor = active ? `${v.color}60` : "";
+  });
+  if (v) {
+    homeVibeLabel.style.display = "flex";
+    homeVibeLabel.style.color = v.color;
+    homeVibeLabel.innerHTML = `<span>${v.emoji}</span> ${v.label} — describe what's happening`;
+    homeInput.placeholder = "Describe the situation...";
+  } else {
+    homeVibeLabel.style.display = "none";
+    homeInput.placeholder = "Paste their message or describe the situation...";
+  }
+}
+
+function updateChatVibes() {
+  const v = state.activeVibe;
+  chatVibes.querySelectorAll(".vibe-chip").forEach(btn => {
+    const active = v && btn.dataset.label === v.label;
+    btn.classList.toggle("selected", active);
+    btn.style.background = active ? `${v.color}20` : "";
+    btn.style.borderColor = active ? `${v.color}60` : "";
+  });
+  if (v) {
+    chatVibeLabel.style.display = "flex";
+    chatVibeLabel.style.color = v.color;
+    chatVibeLabel.textContent = `${v.emoji} ${v.label}`;
+    chatInput.placeholder = "Describe the situation...";
+  } else {
+    chatVibeLabel.style.display = "none";
+    chatInput.placeholder = "New message or follow-up...";
+  }
+}
+
+// ── Input handlers ──
+function autoResize(ta) {
+  ta.style.height = "auto";
+  ta.style.height = Math.min(ta.scrollHeight, 150) + "px";
+}
+
+homeInput.addEventListener("input", () => {
+  autoResize(homeInput);
+  homeSend.disabled = !homeInput.value.trim();
+});
+
+homeInput.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitHome(); }
+});
+
+chatInput.addEventListener("input", () => {
+  autoResize(chatInput);
+  chatSend.disabled = !chatInput.value.trim();
+});
+
+chatInput.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitChat(); }
+});
+
+homeSend.addEventListener("click", submitHome);
+chatSend.addEventListener("click", submitChat);
+resetBtn.addEventListener("click", reset);
+
+function submitHome() {
+  const text = homeInput.value.trim();
+  if (!text || state.loading) return;
+  homeInput.value = ""; homeSend.disabled = true;
+  const ctx = state.activeVibe ? `[Context: ${state.activeVibe.label}]\n\n${text}` : text;
+  state.activeVibe = null;
+  showScreen("chat");
+  addMessage("user", text);
+  callAPI(ctx);
+}
+
+function submitChat() {
+  const text = chatInput.value.trim();
+  if (!text || state.loading) return;
+  chatInput.value = ""; chatInput.style.height = "auto"; chatSend.disabled = true;
+  const ctx = state.activeVibe ? `[Context: ${state.activeVibe.label}]\n\n${text}` : text;
+  state.activeVibe = null; updateChatVibes();
+  addMessage("user", text);
+  callAPI(ctx);
+}
+
+function showScreen(name) {
+  homeScreen.classList.toggle("active", name === "home");
+  chatScreen.classList.toggle("active", name === "chat");
+  state.screen = name;
+}
+
+function reset() {
+  state.messages = []; state.activeVibe = null; state.loading = false;
+  messagesEl.innerHTML = "";
+  homeInput.value = ""; homeSend.disabled = true;
+  updateHomeVibes();
+  showScreen("home");
+}
+
+// ── Parse AI response ──
+function parseResponse(text) {
+  const keys = ["VIBE CHECK","SITUATION SCORE","YOUR MOVES","WINGMAN TIPS","WHAT NOT TO DO","NEXT LEVEL","THE READ"];
+  const s = {};
+  keys.forEach((k, i) => {
+    const next = keys[i+1];
+    const start = text.indexOf(k);
+    if (start === -1) return;
+    const end = next ? text.indexOf(next) : text.length;
+    s[k] = text.slice(start + k.length, end > -1 ? end : text.length).replace(/^[\s:]+/, "").trim();
+  });
+  if (s["YOUR MOVES"]) {
+    s.moves = s["YOUR MOVES"].split("\n").filter(l => /^\d+\./.test(l.trim())).map(l => l.replace(/^\d+\.\s*/, "").trim());
+  }
+  const scoreMatch = (s["SITUATION SCORE"] || "").match(/(\d+)/);
+  s.scoreNum = scoreMatch ? parseInt(scoreMatch[1]) : null;
+  return s;
+}
+
+// ── Render AI message ──
+function renderAI(text) {
+  const s = parseResponse(text);
+  if (!s["VIBE CHECK"]) {
+    // Fallback plain text
+    const div = document.createElement("div");
+    div.className = "ai-response";
+    div.style.cssText = "font-size:14.5px;line-height:1.65;color:rgba(255,255,255,0.85);white-space:pre-wrap;";
+    div.textContent = text;
+    return div;
+  }
+
+  const wrap = document.createElement("div");
+  wrap.className = "ai-response";
+
+  // Vibe Check
+  if (s["VIBE CHECK"]) {
+    wrap.appendChild(secCard("vibe", "Vibe Check", s["VIBE CHECK"]));
+  }
+
+  // Score
+  if (s.scoreNum !== null) {
+    const n = s.scoreNum;
+    const color = n >= 7 ? "#22c55e" : n >= 4 ? "#f59e0b" : "#ef4444";
+    const lbl = n >= 8 ? "You're in 🔥" : n >= 6 ? "Looking good 👍" : n >= 4 ? "Neutral zone 😐" : "Needs work ⚠️";
+    const sw = document.createElement("div");
+    sw.className = "score-wrap";
+    sw.innerHTML = `
+      <div class="score-row">
+        <span class="score-label">Situation Score</span>
+        <span class="score-val" style="color:${color}">${n}/10 — ${lbl}</span>
+      </div>
+      <div class="score-track">
+        <div class="score-fill" style="width:0%;background:linear-gradient(90deg,${color}88,${color});box-shadow:0 0 10px ${color}60" data-width="${n*10}"></div>
+      </div>`;
+    wrap.appendChild(sw);
+    setTimeout(() => { const fill = sw.querySelector(".score-fill"); if (fill) fill.style.width = fill.dataset.width + "%"; }, 80);
+  }
+
+  // Moves
+  if (s.moves?.length) {
+    const mw = document.createElement("div");
+    mw.innerHTML = `<div class="moves-label">Your Moves — tap any to copy</div>`;
+    s.moves.forEach((move, i) => {
+      const card = document.createElement("div");
+      card.className = "move-card";
+      card.style.borderColor = TONE_COLORS[i % TONE_COLORS.length] + "30";
+      card.style.animationDelay = (i * 0.06) + "s";
+      card.innerHTML = `
+        <div class="move-tone" style="color:${TONE_COLORS[i % TONE_COLORS.length]}">${TONES[i] || "Option " + (i+1)}</div>
+        <div class="move-text">${escHtml(move)}</div>
+        <span class="copy-tag">tap to copy</span>`;
+      card.addEventListener("click", () => {
+        try { navigator.clipboard.writeText(move); } catch(e) { legacyCopy(move); }
+        card.classList.add("copied");
+        card.querySelector(".copy-tag").textContent = "✓ copied!";
+        card.style.borderColor = TONE_COLORS[i % TONE_COLORS.length] + "80";
+        setTimeout(() => {
+          card.classList.remove("copied");
+          card.querySelector(".copy-tag").textContent = "tap to copy";
+          card.style.borderColor = TONE_COLORS[i % TONE_COLORS.length] + "30";
+        }, 2000);
+      });
+      // hover
+      card.addEventListener("mouseenter", () => { card.style.background = TONE_COLORS[i%TONE_COLORS.length] + "12"; card.style.borderColor = TONE_COLORS[i%TONE_COLORS.length] + "60"; card.style.transform = "translateY(-2px)"; });
+      card.addEventListener("mouseleave", () => { card.style.background = ""; card.style.borderColor = TONE_COLORS[i%TONE_COLORS.length] + "30"; card.style.transform = ""; });
+      mw.appendChild(card);
+    });
+    wrap.appendChild(mw);
+  }
+
+  if (s["WINGMAN TIPS"]) wrap.appendChild(secCard("tips", "Wingman Tips", s["WINGMAN TIPS"]));
+  if (s["WHAT NOT TO DO"]) wrap.appendChild(secCard("avoid", "What Not To Do", s["WHAT NOT TO DO"]));
+  if (s["NEXT LEVEL"]) wrap.appendChild(secCard("next", "Next Level Move", s["NEXT LEVEL"]));
+
+  if (s["THE READ"]) {
+    const rd = document.createElement("div");
+    rd.className = "sec-read";
+    rd.innerHTML = `<div class="sec-label">The Read</div><div class="read-quote">"${escHtml(s["THE READ"])}"</div>`;
+    wrap.appendChild(rd);
+  }
+
+  return wrap;
+}
+
+function secCard(type, label, content) {
+  const d = document.createElement("div");
+  d.className = `sec-card sec-${type}`;
+  d.innerHTML = `<div class="sec-label">${label}</div><div style="color:rgba(255,255,255,0.78);line-height:1.65;font-size:13.5px;white-space:pre-wrap">${escHtml(content)}</div>`;
+  return d;
+}
+
+function escHtml(t) {
+  return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function legacyCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.style.cssText = "position:fixed;opacity:0";
+  document.body.appendChild(ta); ta.select();
+  document.execCommand("copy"); document.body.removeChild(ta);
+}
+
+// ── Add message to UI ──
+function addMessage(role, text) {
+  state.messages.push({ role, content: text });
+  const row = document.createElement("div");
+  row.className = `msg-row ${role}`;
+
+  if (role === "user") {
+    const bub = document.createElement("div");
+    bub.className = "bubble-user";
+    bub.textContent = text;
+    row.appendChild(bub);
+  } else {
+    const av = document.createElement("div");
+    av.className = "avatar"; av.textContent = "🎯";
+    const content = renderAI(text);
+    row.appendChild(av); row.appendChild(content);
+  }
+
+  messagesEl.appendChild(row);
+  scrollBottom();
+}
+
+function showTyping() {
+  const row = document.createElement("div");
+  row.className = "typing-row"; row.id = "typing";
+  const av = document.createElement("div");
+  av.className = "avatar"; av.textContent = "🎯";
+  const dots = document.createElement("div");
+  dots.className = "typing-dots";
+  dots.innerHTML = `<div class="dot"></div><div class="dot"></div><div class="dot"></div><span class="typing-hint">Reading the room...</span>`;
+  row.appendChild(av); row.appendChild(dots);
+  messagesEl.appendChild(row);
+  scrollBottom();
+}
+
+function hideTyping() {
+  const el = document.getElementById("typing");
+  if (el) el.remove();
+}
+
+function scrollBottom() {
+  setTimeout(() => messagesEl.scrollTop = messagesEl.scrollHeight, 50);
+}
+
+// ── API call ──
+async function callAPI(userContent) {
+  state.loading = true; chatSend.disabled = true;
+  showTyping();
+
+  const apiMessages = state.messages.slice(0, -1).concat([{ role: "user", content: userContent }]);
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 2000,
+        system: SYSTEM_PROMPT,
+        messages: apiMessages
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.find(b => b.type === "text")?.text || "Something went wrong. Try again.";
+    hideTyping();
+    addMessage("assistant", reply);
+  } catch {
+    hideTyping();
+    addMessage("assistant", "Connection issue. Check your internet and try again.");
+  } finally {
+    state.loading = false;
+  }
+}
+
+// ── PWA Install ──
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  setTimeout(() => document.getElementById("install-banner").classList.add("show"), 3000);
+});
+
+document.getElementById("install-yes").addEventListener("click", async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById("install-banner").classList.remove("show");
+});
+
+document.getElementById("install-no").addEventListener("click", () => {
+  document.getElementById("install-banner").classList.remove("show");
+});
+
+// ── Service Worker for offline ──
+if ("serviceWorker" in navigator) {
+  const swCode = `
+    const CACHE = "wingman-v1";
+    const URLS = ["/"];
+    self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(URLS))); });
+    self.addEventListener("fetch", e => {
+      e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+    });
+  `;
+  const swBlob = new Blob([swCode], { type: "application/javascript" });
+  const swURL = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swURL).catch(() => {});
+}
+</script>
+</body>
+</html>
